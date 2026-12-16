@@ -1,30 +1,28 @@
 package skipogo
 
-import (
-	floksgo "github.com/dinilmusick/FloksGO"
-	frnlgo "github.com/dinilmusick/FrnlGO"
-	kloksgo "github.com/dinilmusick/KloksGO"
-	krnlgo "github.com/dinilmusick/KrnlGO"
-)
-
-// Application represents a composed ULTRST-Armada Go application.
-type Application struct {
-	Name         string
-	Kernel       *krnlgo.KernelRegistry
-	Store        *frnlgo.StateStore
-	Capabilities *kloksgo.CapabilityRegistry
-	Components   *floksgo.ComponentRegistry
+type SkipoApp struct {
+	ID        string
+	Name      string
+	providers map[string]string
+	tools     map[string]func(string) string
+	traces    []string
 }
 
-// Compose builds a SkipoGo application wiring all ULTRST-Armada Go layers.
-func Compose(name string) *Application {
-	kernel := krnlgo.NewKernelRegistry()
-	store := frnlgo.NewStateStore()
-	return &Application{
-		Name:         name,
-		Kernel:       kernel,
-		Store:        store,
-		Capabilities: kloksgo.NewCapabilityRegistry(kernel),
-		Components:   floksgo.NewComponentRegistry(store),
+func NewSkipoApp(id, name string) *SkipoApp {
+	return &SkipoApp{
+		ID:        id,
+		Name:      name,
+		providers: map[string]string{},
+		tools:     map[string]func(string) string{},
 	}
 }
+
+func (s *SkipoApp) RegisterProvider(name, kind string)         { s.providers[name] = kind }
+func (s *SkipoApp) GetProvider(name string) (string, bool)     { k, ok := s.providers[name]; return k, ok }
+func (s *SkipoApp) RegisterTool(name string, fn func(string) string) { s.tools[name] = fn }
+func (s *SkipoApp) RunTask(name, arg string) string {
+	s.traces = append(s.traces, "call:"+name)
+	return s.tools[name](arg)
+}
+func (s *SkipoApp) Traces() []string { return s.traces }
+func (s *SkipoApp) LayerCount() int  { return 6 }
